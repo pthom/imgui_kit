@@ -1,13 +1,12 @@
 # imgui_kit, for AI assistants
 
-imgui_kit adds small, standalone helpers to Dear ImGui (C++, 1.93 or later, docking or master; MIT): layout helpers, a few widgets, em units, a touch layer for phones and tablets, and a mouse wheel that stays with the window it scrolls. Repository: https://github.com/pthom/imgui_kit
+imgui_kit adds small, standalone helpers to Dear ImGui (C++, 1.93 or later, docking or master; MIT): layout helpers, a few widgets, em units, and a mouse wheel that stays with the window it scrolls. Repository: https://github.com/pthom/imgui_kit
 
 ## Where the truth is
 
-- `imgui_kit.h`: the whole API, one header, by `[SECTION]`: Em units, Layout, Widgets, Wheel session, Enums, Touch (ImGuiTouch). Each function has its doc comment there. Read it to check that a name exists and how to call it.
+- `imgui_kit.h`: the whole API, one header, by `[SECTION]`: Em units, Layout, Widgets, Wheel session, Idling, Enums. Each function has its doc comment there. Read it to check that a name exists and how to call it.
 - `imgui_kit_demo.cpp`: a section per helper (its `IMGUI_DEMO_MARKER`), the usual way to call each one.
 - Live, with its code beside it: https://pthom.github.io/imgui_explorer/?lib=imguikit (a section: `&demo=Layout%2FFill%20row`).
-- `docs/dear_imgui_integration.md`: how the touch layer and the wheel session work inside, and what they read from Dear ImGui's internals.
 
 ## Build
 
@@ -20,33 +19,17 @@ Copy `imgui_kit*.h` and `imgui_kit*.cpp` beside Dear ImGui (leave out `imgui_kit
 - The layout helpers measure their parts on the previous frame: the first frame draws them hidden. Call them at each frame, with a stable id.
 - Widgets: `HelpMarker` (an (i): a tooltip on hover, a popup on a click or a tap), `IconButton`, `SegmentedSwitch`, `FitText`, `ResizeHandle`.
 
-## Touch screens and the wheel (namespace ImGuiTouch, and ImGuiKit::SetupWheelSession)
+## The wheel session (ImGuiKit::SetupWheelSession)
 
-Set up once, after `ImGui::CreateContext()`; each then runs at each frame through Dear ImGui's context hooks (nothing to call per frame):
-
-```cpp
-ImGuiTouch::Setup();                    // swipe, long press, pinch
-ImGuiKit::SetupWheelSession();          // the wheel stays with the window it scrolls
-#ifdef __EMSCRIPTEN__
-ImGuiTouch::SetupEmscripten();          // after the backend's init: the browser's fingers and pointer type
-ImGuiTouch::SetupEmscriptenKeyboard();  // the phone's keyboard for text fields
-#endif
-```
+Set up once, after `ImGui::CreateContext()`; it then runs at each frame through Dear ImGui's context hooks: `ImGuiKit::SetupWheelSession();` (the wheel stays with the window it scrolls).
 
 The traps:
-- A widget that a finger drags (a canvas, a knob): `ImGuiTouch::SetItemTakesDrags()` right after it (`ImGuiTouchAxis_Any` by default). Otherwise a drag scrolls the window, and the widget gets the finger only after a hold.
-- A widget dragged along one axis (a slider): `ImGuiTouch::SetItemTakesDrags(ImGuiTouchAxis_X)` right after it: a drag along that axis moves it, a drag across scrolls the window. Dear ImGui's own sliders and drags do it with no call when the build has `IMGUI_HAS_ITEM_DRAG_AXIS_CALLBACK` (Dear ImGui Bundle's fork); with upstream Dear ImGui, call it after them.
-- Two fingers on a widget (otherwise they scale the font), one call right after it: `ImGuiTouch::ItemPinch()` returns the gesture (`ImGuiTouchPinch`: `Center`, `CenterDelta`, `ScaleDelta`, `Scale`, `Started`, `Ended`, `Kind`) for a widget that zooms and pans itself; for an existing widget that zooms with the wheel, `ImGuiTouch::SetItemPinchAsWheel(wheel_zoom_factor, delivery)` (1.1 = +10% per wheel unit; `ImGuiTouchPinchDelivery_WheelNotches` if it reads only the wheel's sign) and `ImGuiTouch::SetItemTwoFingerPanAsMouseDrag(button)`. `RectPinch()`, `SetRectPinchAsWheel()`, `SetRectTwoFingerPanAsMouseDrag()` for a rectangle (a plot). An item that calls `ItemPinch()` needs an id (an `InvisibleButton`).
-- Widgets inside a canvas that zooms and pans them (a node editor): the canvas wraps them in `ImGuiTouch::PushClaimTransform(scale, offset)` and `PopClaimTransform()` (on the screen: local * scale + offset). Otherwise their claims (the pinch, the drags) are where the widgets would be without the zoom.
 - A widget that reads the wheel claims it while hovered: `if (ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY)) ...`. Otherwise the wheel session gives the wheel to the window that scrolls.
-- In a browser, the canvas must have the id "canvas".
-- A link, in a browser: `if (!ImGuiTouch::SetItemOpensUrl(url) && ImGui::IsItemClicked()) open it yourself`. The page opens it in a new tab from the gesture's own handler (the only place WebKit allows one); true means the page takes it. `ImGui::TextLinkOpenURL` alone opens in a new tab on Chrome and Firefox, in the same tab on Safari and on iOS.
-- Which backends report fingers, the touch source and the keyboard, and what to add for the others: the README, "What each backend reports". In short: a browser (with the kit's Emscripten setup) is complete; SDL, Win32 and Android report the touch source but no fingers (no pinch); GLFW on Linux and macOS cannot tell a finger.
-- A native app (iOS, Android) reports each finger with `ImGuiTouch::AddFingerEvent(id, pos, phase)` (for the pinch; `ImGuiTouchPhase_Cancelled` when the system takes the touch over), and its keyboard with `ImGuiTouch::SetKeyboardInsets()`: see `examples/sdl3_touch_demo/main.cpp` (the fingers from SDL3) and `examples/ios_touch_demo/main.mm` (UIKit).
-- An app that sleeps when idle keeps drawing while `ImGuiKit::IsAnimating()` is true (the touch layer's motion and the kit's widgets'; `ImGuiTouch::IsAnimating()` is the touch layer's alone). A widget of yours that animates calls `ImGuiKit::RequestAnimation()` at each frame of its animation.
-- To try it on a desktop: `ImGuiTouch::GetConfig().SimulateTouch = true` (the mouse plays a finger).
+- An app that sleeps when idle keeps drawing while `ImGuiKit::IsAnimating()` is true (the kit's widgets' animations). A widget of yours that animates calls `ImGuiKit::RequestAnimation()` at each frame of its animation.
 - With Dear ImGui's Test Engine: set the kit up before `ImGuiTestEngine_Start()` (hooks run in the order they were added).
-- Hello ImGui sets all of this up itself: its settings are `RunnerParams::touchConfig` and `RunnerParams::wheelSession`.
+- Hello ImGui sets it up itself: its setting is `RunnerParams::wheelSession`.
+
+Touch screens (the swipe, the long press, the pinch, the phone's keyboard) are in their own library: https://github.com/pthom/imgui_touch
 
 ## Python
 

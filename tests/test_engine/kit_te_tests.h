@@ -2,9 +2,9 @@
 #pragma once
 struct ImGuiTestEngine;
 
-// The kit's setups that the tests need, after ImGui::CreateContext() and before ImGuiTestEngine_Start(): the touch
-// layer and the wheel session
+// The kit's setup that the tests need, after ImGui::CreateContext() and before ImGuiTestEngine_Start(): the wheel
+// session
 void KitTestsSetup();
 
-// Registers the tests, in the groups "touch", "wheel" and "demo"
+// Registers the tests, in the group "wheel"
 void KitTestsRegister(ImGuiTestEngine* engine);

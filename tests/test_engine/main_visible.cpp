@@ -54,7 +54,7 @@ int main(int argc, char** argv)
     test_io.ConfigVerboseLevelOnError = ImGuiTestVerboseLevel_Debug;
     test_io.ConfigLogToTTY = autoRun;
     // The kit's hooks before the engine's: the engine runs each test's GUI from its own NewFramePost hook,
-    // which must come after the touch layer and the wheel session
+    // which must come after the wheel session
     KitTestsSetup();
     ImGuiTestEngine_Start(engine, ImGui::GetCurrentContext());
 

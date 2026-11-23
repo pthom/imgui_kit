@@ -1,5 +1,5 @@
-# imgui_kit's tests with Dear ImGui's Test Engine (https://github.com/ocornut/imgui_test_engine): the touch layer and
-# the wheel session, driven as a user would. Two programs run the same tests:
+# imgui_kit's tests with Dear ImGui's Test Engine (https://github.com/ocornut/imgui_test_engine): the wheel session,
+# driven as a user would. Two programs run the same tests:
 #   - imgui_kit_te_tests: headless (Dear ImGui's null backend), at full speed; ctest and the CI run it;
 #   - imgui_kit_te_tests_visible: in a window (GLFW + OpenGL3), with the Test Engine's UI, to watch them.
 # The Test Engine has its own license (free for open source, see its LICENSE.txt), distinct from the kit's MIT license.

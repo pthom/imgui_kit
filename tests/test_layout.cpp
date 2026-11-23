@@ -249,7 +249,7 @@ TEST_CASE("Segmented switch: activated with the keyboard, Right and Left move th
     (void)changed;
 }
 
-TEST_CASE("Segmented switch: its slide makes ImGuiKit::IsAnimating() true, without the touch layer, until it lands")
+TEST_CASE("Segmented switch: its slide makes ImGuiKit::IsAnimating() true, until it lands")
 {
     Bench bench;
     int current = 0;
@@ -263,7 +263,6 @@ TEST_CASE("Segmented switch: its slide makes ImGuiKit::IsAnimating() true, witho
     current = 1;  // the fill slides to the second segment
     bench.Frame(400, gui);
     CHECK(ImGuiKit::IsAnimating());
-    CHECK(!ImGuiTouch::IsAnimating());  // not the touch layer's
     for (int i = 0; i < 120; i++)
         bench.Frame(400, gui);
     CHECK(!ImGuiKit::IsAnimating());  // it landed

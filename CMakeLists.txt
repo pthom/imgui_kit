@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)  # PROJECT_IS_TOP_LEVEL
-project(imgui_kit VERSION 0.5.1 LANGUAGES CXX)
+project(imgui_kit VERSION 0.6.0 LANGUAGES CXX)
 
 # imgui_kit needs Dear ImGui. Four ways, in this order:
 #   - a target named `imgui` or `imgui::imgui` already exists (your project, or a library that brings Dear ImGui): used;
@@ -9,16 +9,8 @@ project(imgui_kit VERSION 0.5.1 LANGUAGES CXX)
 set(IMGUI_KIT_IMGUI_DIR "" CACHE PATH "A Dear ImGui folder, used when no target `imgui` exists")
 set(IMGUI_KIT_FETCH_IMGUI_TAG "v1.93.0-docking" CACHE STRING "The Dear ImGui tag fetched when no folder is given")
 option(IMGUI_KIT_BUILD_TESTS "Build the tests (Dear ImGui's null backend, doctest)" ${PROJECT_IS_TOP_LEVEL})
-option(IMGUI_KIT_BUILD_EXAMPLES "Build the examples (the touch demo: GLFW + OpenGL3, desktop or Emscripten)" OFF)
 option(IMGUI_KIT_BUILD_TEST_ENGINE_TESTS "Build the tests driven by Dear ImGui's Test Engine (headless, and visible)" OFF)
 option(IMGUI_KIT_INSTALL "Install the library, its header and its CMake package (find_package(imgui_kit))" ${PROJECT_IS_TOP_LEVEL})
-option(IMGUI_KIT_BUILD_SDL3_EXAMPLE "With the examples: the SDL3 touch demo too (desktop and iOS; SDL3 is fetched and built)" OFF)
-if (IMGUI_KIT_BUILD_SDL3_EXAMPLE AND NOT EMSCRIPTEN)
-    enable_language(C)  # SDL3 is C, and Objective-C on Apple's platforms: enabled before any target
-    if (APPLE)
-        enable_language(OBJC)
-    endif()
-endif()
 
 set(CMAKE_CXX_STANDARD 11)  # as Dear ImGui
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,20 +40,6 @@ if (NOT TARGET ${IMGUI_KIT_IMGUI_TARGET})
     set(IMGUI_KIT_BUILT_IMGUI ON)
 endif()
 
-if (PROJECT_IS_TOP_LEVEL)
-    # The page's script (imgui_kit_emscripten_keyboard.js) is copied into its .cpp by tools/embed_js.py, which writes
-    # the file's sha1 in the marker line: a stale copy stops a developer's build here, not in the CI
-    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/imgui_kit_emscripten_keyboard.js IMGUI_KIT_KEYBOARD_JS)
-    string(REPLACE "\r\n" "\n" IMGUI_KIT_KEYBOARD_JS "${IMGUI_KIT_KEYBOARD_JS}")  # a checkout with CRLF: the same file
-    string(SHA1 IMGUI_KIT_KEYBOARD_JS_SHA1 "${IMGUI_KIT_KEYBOARD_JS}")
-    file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/imgui_kit_emscripten_keyboard.cpp IMGUI_KIT_KEYBOARD_JS_MARKER
-         REGEX "<embedded file=\"imgui_kit_emscripten_keyboard.js\" sha1=\"")
-    if (NOT IMGUI_KIT_KEYBOARD_JS_MARKER MATCHES "sha1=\"${IMGUI_KIT_KEYBOARD_JS_SHA1}\"")
-        message(FATAL_ERROR "imgui_kit_emscripten_keyboard.cpp holds a stale copy of imgui_kit_emscripten_keyboard.js: "
-                            "run tools/embed_js.py (edit the .js, never the copy)")
-    endif()
-endif()
-
 file(GLOB IMGUI_KIT_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/imgui_kit*.cpp)  # imgui_kit.cpp, imgui_kit_layout.cpp...
 add_library(imgui_kit STATIC ${IMGUI_KIT_SOURCES})
 add_library(imgui_kit::imgui_kit ALIAS imgui_kit)
@@ -83,8 +61,8 @@ if (IMGUI_KIT_BUILD_TESTS)
         message(FATAL_ERROR "imgui_kit's tests build Dear ImGui's null backend: give IMGUI_KIT_IMGUI_DIR, or no `imgui` target")
     endif()
     enable_testing()
-    add_executable(imgui_kit_tests tests/test_main.cpp tests/test_em.cpp tests/test_layout.cpp
-        tests/test_touch_scroll.cpp tests/test_wheel_session.cpp tests/test_touch_setup.cpp ${IMGUI_KIT_IMGUI_DIR}/backends/imgui_impl_null.cpp)
+    add_executable(imgui_kit_tests tests/test_main.cpp tests/test_em.cpp tests/test_layout.cpp tests/test_wheel_session.cpp
+        ${IMGUI_KIT_IMGUI_DIR}/backends/imgui_impl_null.cpp)
     target_include_directories(imgui_kit_tests PRIVATE tests ${IMGUI_KIT_IMGUI_DIR}/backends)
     target_link_libraries(imgui_kit_tests PRIVATE imgui_kit)
     add_test(NAME imgui_kit_tests COMMAND imgui_kit_tests)
@@ -96,20 +74,6 @@ if (IMGUI_KIT_BUILD_TEST_ENGINE_TESTS)
     endif()
     enable_testing()
     add_subdirectory(tests/test_engine)
-endif()
-
-if (IMGUI_KIT_BUILD_EXAMPLES)
-    if (NOT IMGUI_KIT_BUILT_IMGUI)
-        message(FATAL_ERROR "imgui_kit's examples use Dear ImGui's backends: give IMGUI_KIT_IMGUI_DIR, or no `imgui` target")
-    endif()
-    if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
-        add_subdirectory(examples/ios_touch_demo)
-    else()
-        add_subdirectory(examples/touch_demo)
-    endif()
-    if (IMGUI_KIT_BUILD_SDL3_EXAMPLE AND NOT EMSCRIPTEN)
-        add_subdirectory(examples/sdl3_touch_demo)
-    endif()
 endif()
 
 if (IMGUI_KIT_INSTALL AND IMGUI_KIT_BUILT_IMGUI AND IMGUI_KIT_BUILD_TEST_ENGINE_TESTS)
