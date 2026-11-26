@@ -110,7 +110,7 @@ Some helpers start as proposals to Dear ImGui. They live here meanwhile:
 
 - Em units: [ocornut/imgui#6145](https://github.com/ocornut/imgui/pull/6145)
 - Aligned groups: [ocornut/imgui#9330](https://github.com/ocornut/imgui/issues/9330)
-- Wheel session: related to [ocornut/imgui#9587](https://github.com/ocornut/imgui/pull/9587); notes for a possible integration: [docs/dear_imgui_integration.md](docs/dear_imgui_integration.md)
+- Wheel session: related to [ocornut/imgui#9587](https://github.com/ocornut/imgui/pull/9587); how it works inside: [docs/dear_imgui_integration.md](docs/dear_imgui_integration.md)
 
 ## License
 

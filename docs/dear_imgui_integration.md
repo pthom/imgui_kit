@@ -1,10 +1,10 @@
-# imgui_kit's wheel session and Dear ImGui: notes for a possible integration
+# How imgui_kit's wheel session works inside
 
 By Pascal Thomet, 2026.
 
 ----
 
-The wheel session is one part of imgui_kit: `ImGuiKit::SetupWheelSession()`, in `imgui_kit_wheel_session.cpp` (about 160 lines). These notes say how it works, and what it could become inside Dear ImGui. Related: [#9587](https://github.com/ocornut/imgui/pull/9587) (the wheel's owner when a lock starts).
+The wheel session is one part of imgui_kit: `ImGuiKit::SetupWheelSession()`, in `imgui_kit_wheel_session.cpp` (about 160 lines). These notes are for a reader of the code: how it works, and what it could become inside Dear ImGui. Related: [#9587](https://github.com/ocornut/imgui/pull/9587) (the wheel's owner when a lock starts).
 
 - Set up once, after `ImGui::CreateContext()`, it then runs through context hooks (`ImGui::AddContextHook`). An app adds nothing to its frame.
 - It keeps its state per Dear ImGui context, with no static state.
