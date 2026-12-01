@@ -26,3 +26,37 @@ jobs:
         run: cmake --build build --config ${{ matrix.config }} -j 4
       - name: Test
         run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure
+
+  # The kit's demo in a browser, published on the kit's GitHub Pages (https://pthom.github.io/imgui_kit/)
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.4
+      - name: Configure (Emscripten, the demo)
+        run: emcmake cmake -S . -B build_web -DCMAKE_BUILD_TYPE=Release -DIMGUI_KIT_BUILD_EXAMPLES=ON -DIMGUI_KIT_BUILD_TESTS=OFF
+      - name: Fetch Emscripten's GLFW port once, with retries (its GitHub release download is flaky)
+        run: for i in 1 2 3; do embuilder build contrib.glfw3 && break; sleep 10; done; embuilder build contrib.glfw3
+      - name: Build
+        run: cmake --build build_web -j 4
+      - name: The page's files
+        run: mkdir site && cp build_web/examples/demo/index.{html,js,wasm} site/ && cp llms.txt site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -2,7 +2,7 @@
 
 Small, standalone additions to [Dear ImGui](https://github.com/ocornut/imgui): rows that fill, groups that align, labels in a column, a few widgets, and a mouse wheel that stays with what it scrolls.
 
-**Try it online:** [the kit's demo](https://pthom.github.io/imgui_explorer/?lib=imguikit), with its code beside it, in C++ or Python.
+**Try it online:** [the kit's demo](https://pthom.github.io/imgui_kit/). With its code beside it, in C++ or Python: [the interactive explorer](https://pthom.github.io/imgui_explorer/?lib=imguikit).
 
 **Touch screens** moved to their own library: [imgui_touch](https://github.com/pthom/imgui_touch) (the swipe, the long press, the pinch, the phone's keyboard).
 
