@@ -142,8 +142,9 @@ static void DrawIcon(ImDrawList* draw_list, const ImRect& bb, ImGuiKitIcon icon,
 //-----------------------------------------------------------------------------
 
 // A segment's fill, at a position in segments (between two while it slides); round only at the switch's ends
-static void DrawSwitchSegment(ImDrawList* draw_list, const ImRect& bb, int labels_count, float rounding, ImVec4 col,
-                              float pos)
+// Returns the rectangle it filled
+static ImRect DrawSwitchSegment(ImDrawList* draw_list, const ImRect& bb, int labels_count, float rounding, ImVec4 col,
+                                float pos)
 {
     col.w = 1.0f;
     ImDrawFlags flags = ImDrawFlags_RoundNone;
@@ -156,8 +157,18 @@ static void DrawSwitchSegment(ImDrawList* draw_list, const ImRect& bb, int label
         flags = ImDrawFlags_RoundRight;
     float segment_width = bb.GetWidth() / (float)labels_count;
     float x0 = bb.Min.x + segment_width * pos;
-    draw_list->AddRectFilled(ImVec2(x0, bb.Min.y), ImVec2(x0 + segment_width, bb.Max.y), ImGui::GetColorU32(col),
-                             rounding, flags);
+    ImRect segment(ImVec2(x0, bb.Min.y), ImVec2(x0 + segment_width, bb.Max.y));
+    draw_list->AddRectFilled(segment.Min, segment.Max, ImGui::GetColorU32(col), rounding, flags);
+    return segment;
+}
+
+// White or black, whichever reads better on a color. By its perceived brightness (Rec. 601 luma), rather than by
+// WCAG's contrast ratio, which picks black on mid blues, where white reads better.
+static ImU32 LabelColorOn(ImU32 col)
+{
+    ImVec4 c = ImGui::ColorConvertU32ToFloat4(col);
+    float brightness = 0.299f * c.x + 0.587f * c.y + 0.114f * c.z;
+    return brightness > 0.5f ? IM_COL32_BLACK : IM_COL32_WHITE;
 }
 
 //-----------------------------------------------------------------------------
@@ -317,7 +328,7 @@ float SegmentedSwitchWidth(const char* const labels[], int labels_count)
     return (label_width + ImGui::GetStyle().FramePadding.x * 4.0f) * (float)labels_count;
 }
 
-bool SegmentedSwitch(const char* str_id, int* current, const char* const labels[], int labels_count)
+bool SegmentedSwitch(const char* str_id, int* current, const char* const labels[], int labels_count, ImU32 fill_col)
 {
     IM_ASSERT(labels_count > 0);
     const ImGuiStyle& style = ImGui::GetStyle();
@@ -389,6 +400,7 @@ bool SegmentedSwitch(const char* str_id, int* current, const char* const labels[
             DrawSwitchSegment(draw_list, bb, labels_count, rounding, ImLerp(track, text, 0.08f), (float)over);
     }
     // The fill slides to the current segment, in about a tenth of a second
+    ImRect fill(p0, p0);
     if (*current >= 0 && *current < labels_count)
     {
         ImGuiStorage* storage = ImGui::GetStateStorage();
@@ -401,7 +413,8 @@ bool SegmentedSwitch(const char* str_id, int* current, const char* const labels[
         if (pos != target)
             ImGuiKit::RequestAnimation();  // an app that idles keeps drawing meanwhile (IsAnimating())
         storage->SetFloat(pos_id, pos);
-        DrawSwitchSegment(draw_list, bb, labels_count, rounding, ImLerp(track, text, 0.22f), pos);
+        ImVec4 fill_color = (fill_col != 0) ? ImGui::ColorConvertU32ToFloat4(fill_col) : ImLerp(track, text, 0.22f);
+        fill = DrawSwitchSegment(draw_list, bb, labels_count, rounding, fill_color, pos);
     }
     for (int i = 1; i < labels_count; i++)
     {
@@ -409,19 +422,34 @@ bool SegmentedSwitch(const char* str_id, int* current, const char* const labels[
         draw_list->AddLine(ImVec2(x, p0.y), ImVec2(x, p1.y), ImGui::GetColorU32(ImGuiCol_Border));
     }
     draw_list->AddRect(p0, p1, ImGui::GetColorU32(ImGuiCol_Border), rounding);
-    for (int i = 0; i < labels_count; i++)
+    // The labels, drawn in the parts of the switch given by clip_min and clip_max
+    auto draw_labels = [&](const ImVec2& clip_min, const ImVec2& clip_max, ImU32 col) {
+        draw_list->PushClipRect(clip_min, clip_max, true);
+        for (int i = 0; i < labels_count; i++)
+        {
+            ImVec2 text_size = ImGui::CalcTextSize(labels[i], nullptr, true);
+            ImVec2 text_pos(p0.x + segment_width * (float)i + (segment_width - text_size.x) * 0.5f,
+                            p0.y + (size.y - text_size.y) * 0.5f);
+            draw_list->AddText(text_pos, col, labels[i], ImGui::FindRenderedTextEnd(labels[i]));
+        }
+        draw_list->PopClipRect();
+    };
+    const ImU32 text_col = ImGui::GetColorU32(ImGuiCol_Text);
+    if (fill_col == 0 || fill.GetWidth() <= 0.0f)
+        draw_labels(p0, p1, text_col);
+    else
     {
-        ImVec2 text_size = ImGui::CalcTextSize(labels[i], nullptr, true);
-        ImVec2 text_pos(p0.x + segment_width * (float)i + (segment_width - text_size.x) * 0.5f,
-                        p0.y + (size.y - text_size.y) * 0.5f);
-        draw_list->AddText(text_pos, ImGui::GetColorU32(ImGuiCol_Text), labels[i],
-                           ImGui::FindRenderedTextEnd(labels[i]));
+        // Each part of a label is drawn once, in the color that reads where it is: on the fill or beside it. A label
+        // that the sliding fill crosses changes its color where the fill covers it.
+        draw_labels(p0, ImVec2(fill.Min.x, p1.y), text_col);
+        draw_labels(fill.Min, fill.Max, LabelColorOn(fill_col));
+        draw_labels(ImVec2(fill.Max.x, p0.y), p1, text_col);
     }
     return changed;
 }
 
 #ifdef IMGUI_KIT_USE_STL
-bool SegmentedSwitch(const char* str_id, int* current, const std::vector<std::string>& labels)
+bool SegmentedSwitch(const char* str_id, int* current, const std::vector<std::string>& labels, ImU32 fill_col)
 {
     const char* stack_labels[16];  // no allocation for the usual counts
     ImVector<const char*> heap_labels;
@@ -433,7 +461,7 @@ bool SegmentedSwitch(const char* str_id, int* current, const std::vector<std::st
     }
     for (int i = 0; i < (int)labels.size(); i++)
         c_labels[i] = labels[(size_t)i].c_str();
-    return SegmentedSwitch(str_id, current, c_labels, (int)labels.size());
+    return SegmentedSwitch(str_id, current, c_labels, (int)labels.size(), fill_col);
 }
 #endif
 

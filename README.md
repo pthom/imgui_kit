@@ -27,7 +27,7 @@ Small, standalone additions to [Dear ImGui](https://github.com/ocornut/imgui): r
 - **Widgets**:
   - A *help marker*: an (i) that shows its text on hover, and on a click or a tap (a touch screen has no hover). Its text can be rendered as Markdown, through a renderer you provide.
   - *Icon buttons*: plus, minus, zoom in, zoom out, 1:1, fit, drawn with the draw list (no icon font needed).
-  - A *segmented switch*: exclusive choices in one frame, such as "Demo | Code". Its corners follow the style's `FrameRounding`.
+  - A *segmented switch*: exclusive choices in one frame, such as "Demo | Code". Its corners follow the style's `FrameRounding`. Its fill can take a color, e.g. an app's accent color.
   - *Fit text*: a text cut to a width and a number of lines, with an ellipsis.
   - A *resize handle*: a corner that resizes a widget.
 - **Wheel session**: the mouse wheel keeps scrolling the window it started on, as in a browser. A page scrolled over a plot keeps scrolling, and the plot zooms only with a wheel that starts on it. One call, after `ImGui::CreateContext()`: `ImGuiKit::SetupWheelSession()`.

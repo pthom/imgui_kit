@@ -367,6 +367,12 @@ static void DemoSegmentedSwitch()
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, ImGui::GetFrameHeight() * 0.5f);
     ImGuiKit::SegmentedSwitch("##period", &period, periods, IM_ARRAYSIZE(periods));
     ImGui::PopStyleVar();
+
+    ImGui::TextWrapped("A fill color, e.g. an app's accent color: the current label turns white or black, whichever "
+                       "reads better on it.");
+    static int speed = 1;
+    const char* speeds[] = { "Slow", "Normal", "Fast" };
+    ImGuiKit::SegmentedSwitch("##speed", &speed, speeds, IM_ARRAYSIZE(speeds), IM_COL32(61, 115, 199, 255));
     ImGui::TreePop();
 }
 

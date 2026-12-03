@@ -212,11 +212,15 @@ IMGUI_API bool   IconButton(const char* str_id, ImGuiKitIcon icon, const ImVec2&
 //
 // It reacts at the press, not the release, which suits touch screens. With the keyboard or a gamepad: activated
 // (Space, Enter), Left and Right move the choice, and the same key leaves it. Returns true when *current changed.
-IMGUI_API bool   SegmentedSwitch(const char* str_id, int* current, const char* const labels[], int labels_count);
+// fill_col: the current segment's color, e.g. an app's accent color. Its label is then drawn white or black, whichever
+// reads better on it. 0 = a neutral fill, mixed from the frame's and the text's colors.
+IMGUI_API bool   SegmentedSwitch(const char* str_id, int* current, const char* const labels[], int labels_count,
+                                 ImU32 fill_col = 0);
 // The width a segmented switch takes, to place it: e.g. on the next line when the current one is too short
 IMGUI_API float  SegmentedSwitchWidth(const char* const labels[], int labels_count);
 #ifdef IMGUI_KIT_USE_STL
-IMGUI_API bool   SegmentedSwitch(const char* str_id, int* current, const std::vector<std::string>& labels);
+IMGUI_API bool   SegmentedSwitch(const char* str_id, int* current, const std::vector<std::string>& labels,
+                                 ImU32 fill_col = 0);
 #endif
 
 // Fit text: the text, cut at a word and ended with an ellipsis, so that it takes at most max_lines once wrapped at
